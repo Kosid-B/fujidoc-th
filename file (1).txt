@@ -1,0 +1,6 @@
+D:\FujiDoc-TH-System\
+├── docs\   ← PRD.docx, BACKLOG.xlsx, WIREFRAMES.md, API.md
+├── db\     ← SCHEMA.sql, SEED.sql
+├── design\ ← ลิงก์ Miro
+├── app\    ← โค้ดต่อไป
+└── scripts\
