@@ -1,0 +1,26 @@
+﻿# วางไฟล์ที่ดาวน์โหลดตามนี้
+
+docs\
+  FD-TH-PRD-001-FujiDoc-Document-Control.docx
+  FD-TH-BACKLOG-MATRIX-FujiDoc.xlsx
+  FD-TH-WIREFRAMES.md
+  FD-TH-API.md
+  FD-TH-CI-THEME.md
+  README-FujiDoc-TH.md
+
+db\
+  FD-TH-SCHEMA.sql
+  FD-TH-SEED.sql
+
+design\
+  miro-board-url.txt
+
+imports\master-list\
+  List Procedure.pdf
+  (Excel master list ถ้ามี)
+
+imports\pd-dc-001\
+  PD-DC-001 Rev.05 Document Control.pdf
+
+app\
+  (clone จาก GitHub หรือ copy scaffold)
