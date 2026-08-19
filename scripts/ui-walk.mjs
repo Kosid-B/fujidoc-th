@@ -132,4 +132,76 @@ if (railShown > 0) {
 }
 console.log('ด่านสิทธิ์: ผู้ที่ไม่ใช่สมาชิกถูกกั้นถูกต้อง');
 
+// ── เฟสที่สาม: อ่านออกไหม ────────────────────────────────────────────
+// เคยพลาดมาแล้ว: กฎสลับสีตัวอักษรของธีมมืดเขียนไว้นอก media query
+// ตัวเลือก :root:not([data-theme="light"]) จึงตรงกับโหมดสว่างด้วย (โหมดสว่างไม่มี attribute นี้)
+// ทำให้ปุ่มที่กดไม่ได้มีสีตัวอักษรเท่ากับสีพื้นหลังพอดี — ตรวจชนิดข้อมูลกับ build ไม่มีทางจับได้
+memberRows = [MEMBER];
+const contrastReport = [];
+for (const scheme of ['light', 'dark']) {
+  await page.emulateMedia({ colorScheme: scheme });
+  await page.goto(`${BASE}#/capa`);
+  await page.reload();
+  await page.waitForTimeout(600);
+  await page.locator('.kc').first().click();
+  await page.waitForTimeout(400);
+
+  const r = await page.evaluate(() => {
+    const parse = (c) => {
+      const n = (c.match(/[\d.]+/g) ?? ['0','0','0']).map(Number);
+      return { r: n[0] ?? 0, g: n[1] ?? 0, b: n[2] ?? 0, a: n[3] ?? 1 };
+    };
+    // พื้นหลังโปร่งแสงต้องผสมกับสิ่งที่อยู่ข้างหลังก่อน ไม่งั้น rgba(255,255,255,.07)
+    // บนแถบสีเข้มจะถูกอ่านว่าเป็นสีขาวทึบ แล้วรายงานว่าคอนทราสต์ 1:1 ทั้งที่อ่านได้สบาย
+    const over = (fg, bg) => ({
+      r: fg.r * fg.a + bg.r * (1 - fg.a),
+      g: fg.g * fg.a + bg.g * (1 - fg.a),
+      b: fg.b * fg.a + bg.b * (1 - fg.a),
+      a: 1,
+    });
+    const effectiveBg = (el) => {
+      const layers = [];
+      for (let n = el; n; n = n.parentElement) {
+        const c = parse(getComputedStyle(n).backgroundColor);
+        if (c.a === 0) continue;
+        layers.push(c);
+        if (c.a === 1) break;
+      }
+      if (layers.length === 0) return { r: 255, g: 255, b: 255, a: 1 };
+      return layers.reduceRight((acc, c) => over(c, acc));
+    };
+    const lum = (c) => {
+      const [r, g, b] = [c.r, c.g, c.b].map(v => {
+        v /= 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+
+    const out = [];
+    for (const el of document.querySelectorAll('.go, .rail-a, .pill, .blocked, .f')) {
+      if (!(el.innerText || '').trim()) continue;
+      const bg = effectiveBg(el);
+      const fg = over(parse(getComputedStyle(el).color), bg);
+      const l1 = lum(fg), l2 = lum(bg);
+      const ratio = (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+      out.push({ sel: el.className, text: el.innerText.replace(/\s+/g, ' ').slice(0, 30),
+                 ratio: Math.round(ratio * 100) / 100 });
+    }
+    return out;
+  });
+
+  // 4.5:1 คือเกณฑ์ข้อความปกติของ WCAG AA — ปุ่มหลักในระบบนี้ใช้ตัวอักษร 14px จึงเข้าเกณฑ์นี้
+  const bad = r.filter(x => x.ratio < 4.5 && x.text.trim() !== '');
+  contrastReport.push({ scheme, checked: r.length, failed: bad.length });
+  if (bad.length) {
+    console.error(`คอนทราสต์ไม่ผ่านในโหมด ${scheme}:`);
+    for (const x of bad) console.error(`   ${x.ratio}:1  "${x.text}"  (${x.sel})`);
+    await browser.close();
+    process.exit(1);
+  }
+}
+console.table(contrastReport);
+console.log('คอนทราสต์: ผ่านเกณฑ์ 4.5:1 ทั้งโหมดสว่างและมืด');
+
 await browser.close();
