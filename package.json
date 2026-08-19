@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "guards": "node scripts/check-guards.mjs",
     "ui:walk": "node scripts/ui-walk.mjs",
-    "ui:smoke": "node scripts/ui-smoke.mjs"
+    "ui:smoke": "node scripts/ui-smoke.mjs",
+    "check:bundle": "node scripts/check-bundle.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.45.4",

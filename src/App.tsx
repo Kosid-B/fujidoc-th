@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import { supabase, isConfigured, getAndon } from './lib/emsApi';
+import type { Database } from './lib/database.types';
+import { supabase, isConfigured, getAndon, getMyMembership } from './lib/emsApi';
 import { useQuery } from './lib/useQuery';
 import { PAGE_TITLE, isPageKey, type PageKey } from './nav';
 import { Rail } from './components/Rail';
 import { Andon } from './components/Andon';
 import { SignIn } from './components/SignIn';
+import { NotMember } from './components/NotMember';
 import { Failed } from './components/State';
 import { PAGES } from './pages';
 
@@ -50,6 +52,9 @@ export default function App() {
 }
 
 function Shell({ page, onGo, session }: { page: PageKey; onGo: (p: PageKey) => void; session: Session }) {
+  // ตรวจสิทธิ์ก่อนดึงข้อมูลใด ๆ — ถ้าไม่ใช่สมาชิก ทุก query จะคืน 0 แถวโดยไม่ error
+  // ปล่อยให้เข้าไปแล้วเห็นจอว่าง = ผู้ใช้เข้าใจผิดว่าระบบไม่มีข้อมูล
+  const member = useQuery(() => getMyMembership(), []);
   const andon = useQuery(() => getAndon(), []);
   const [title, subtitle] = PAGE_TITLE[page];
   const Page = PAGES[page];
@@ -66,6 +71,10 @@ function Shell({ page, onGo, session }: { page: PageKey; onGo: (p: PageKey) => v
   const email = session.user.email ?? '';
   const initials = email.slice(0, 2).toUpperCase();
 
+  if (member.loading) return <div className="empty"><p>กำลังตรวจสอบสิทธิ์…</p></div>;
+  if (member.error) return <Failed error={member.error} onRetry={member.reload} />;
+  if (!member.data) return <NotMember email={email} />;
+
   return (
     <>
       <Rail page={page} onGo={onGo} badges={badges} />
@@ -79,14 +88,19 @@ function Shell({ page, onGo, session }: { page: PageKey; onGo: (p: PageKey) => v
           <div className="who">
             <div className="avatar" aria-hidden="true">{initials}</div>
             <div>
-              <div className="who-n">{email}</div>
-              <button
-                className="who-r"
-                style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer', textDecoration: 'underline' }}
-                onClick={() => void supabase.auth.signOut()}
-              >
-                ออกจากระบบ
-              </button>
+              <div className="who-n">{member.data.full_name || email}</div>
+              <div className="who-r">
+                {ROLE_TH[member.data.role] ?? member.data.role}
+                {member.data.department ? ` · ${member.data.department}` : ''}
+                {' · '}
+                <button
+                  style={{ background: 'none', border: 0, padding: 0, cursor: 'pointer',
+                           textDecoration: 'underline', font: 'inherit', color: 'inherit' }}
+                  onClick={() => void supabase.auth.signOut()}
+                >
+                  ออกจากระบบ
+                </button>
+              </div>
             </div>
           </div>
         </header>
@@ -121,3 +135,12 @@ function NotConfigured() {
   );
 }
 
+
+/** ชื่อบทบาทภาษาไทย · ถ้าฐานเพิ่มบทบาทใหม่ ตัวตรวจชนิดข้อมูลจะฟ้องที่นี่ก่อน */
+const ROLE_TH: Record<Database['public']['Enums']['ems_member_role'], string> = {
+  admin: 'ผู้ดูแลระบบ',
+  emr: 'ตัวแทนฝ่ายบริหาร',
+  auditor: 'ผู้ตรวจติดตาม',
+  manager: 'ผู้จัดการ',
+  staff: 'พนักงาน',
+};

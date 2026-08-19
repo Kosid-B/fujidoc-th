@@ -53,6 +53,40 @@ const unwrap = <T,>(r: { data: T | null; error: { message: string } | null }): T
   return r.data as T;
 };
 
+// ── ตัวตนและสิทธิ์ ───────────────────────────────────────────────────
+// ⚠️ "เข้าสู่ระบบได้" ≠ "เป็นสมาชิก EMS"
+// การสมัคร/ถูกเชิญเข้า Supabase Auth สร้างแถวใน public.users ให้อัตโนมัติ
+// แต่ "ไม่" สร้าง ems_member ให้ เพราะถ้าสร้างให้ ใครสมัครได้ก็เห็นข้อมูลทั้งบริษัท
+// หน้าจอจึงต้องแยกสองสถานะนี้ ไม่งั้นผู้ใช้จะเห็นจอว่างแล้วคิดว่าระบบยังไม่มีข้อมูล
+export const getMyMembership = async (): Promise<Tables['ems_member']['Row'] | null> => {
+  const { data: auth } = await supabase.auth.getUser();
+  const uid = auth.user?.id;
+  if (!uid) return null;
+  const r = await supabase.from('ems_member').select('*').eq('user_id', uid).maybeSingle();
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+};
+
+/** ตั้งผู้ดูแลคนแรก — ฐานอนุญาตครั้งเดียวตอนระบบยังไม่มีสมาชิกและมีผู้ใช้อยู่คนเดียว */
+export const bootstrapAdmin = async () => {
+  const { data, error } = await supabase.rpc('ems_bootstrap_admin');
+  if (error) throw new Error(error.message);
+  return data;
+};
+
+/** เพิ่ม/ปรับสิทธิ์สมาชิก — ฐานปฏิเสธถ้าคนเรียกไม่ใช่ผู้ดูแล */
+export const grantMembership = async (
+  email: string,
+  role: Enums['ems_member_role'] = 'staff',
+  department?: string,
+) => {
+  const { data, error } = await supabase.rpc('ems_grant_membership', {
+    p_email: email, p_role: role, p_department: department ?? undefined,
+  });
+  if (error) throw new Error(error.message);
+  return data;
+};
+
 // ── หัวจอ · ใช้ได้ทุกหน้า ────────────────────────────────────────────
 export const getAndon = async (): Promise<Views['ems_andon']['Row']> =>
   unwrap(await supabase.from('ems_andon').select('*').single());

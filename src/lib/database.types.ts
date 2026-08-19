@@ -3849,42 +3849,33 @@ export type Database = {
         Row: {
           created_at: string
           email: string
-          failed_logins: number
           full_name_en: string | null
           full_name_th: string
           id: string
           last_login_at: string | null
           locale: string
-          locked_until: string | null
-          password_hash: string | null
           status: Database["public"]["Enums"]["user_status"]
           updated_at: string
         }
         Insert: {
           created_at?: string
           email: string
-          failed_logins?: number
           full_name_en?: string | null
           full_name_th: string
           id?: string
           last_login_at?: string | null
           locale?: string
-          locked_until?: string | null
-          password_hash?: string | null
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
         }
         Update: {
           created_at?: string
           email?: string
-          failed_logins?: number
           full_name_en?: string | null
           full_name_th?: string
           id?: string
           last_login_at?: string | null
           locale?: string
-          locked_until?: string | null
-          password_hash?: string | null
           status?: Database["public"]["Enums"]["user_status"]
           updated_at?: string
         }
@@ -4436,6 +4427,15 @@ export type Database = {
           problem_th: string
           severity: Database["public"]["Enums"]["finding_severity"]
         }[]
+      }
+      ems_bootstrap_admin: { Args: never; Returns: string }
+      ems_grant_membership: {
+        Args: {
+          p_department?: string
+          p_email: string
+          p_role?: Database["public"]["Enums"]["ems_member_role"]
+        }
+        Returns: string
       }
       run_document_check: {
         Args: { p_revision_id: string }

@@ -18,7 +18,14 @@ jobs:
       - name: ตรวจชนิดข้อมูล
         run: npm run typecheck
       - name: สร้างไฟล์ production
+        # ต้องใส่ค่า env ตอน build ด้วย ไม่งั้น isConfigured จะกลายเป็นค่าคงที่ false
+        # แล้ว Rollup จะตัดโค้ดทั้งแอปทิ้งเพราะพิสูจน์ได้ว่าไปไม่ถึง → build ผ่านแต่ได้บันเดิลกลวง
+        env:
+          VITE_SUPABASE_URL: https://omlpdijziztrtwznrodw.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder-key
         run: npm run build
+      - name: ยืนยันว่าโค้ดแอปอยู่ในบันเดิลจริง
+        run: node scripts/check-bundle.mjs
 
   ui-smoke:
     # พิสูจน์ว่าแอป "ขึ้นจริง" ไม่ใช่แค่คอมไพล์ผ่าน — เดินให้ครบทุกหน้าและนับ error บนเบราว์เซอร์

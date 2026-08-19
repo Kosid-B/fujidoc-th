@@ -31,6 +31,13 @@ const SUMMARY = [{ revision_id:'33333333-3333-3333-3333-333333333333', document_
   title_th:'การควบคุมน้ำทิ้ง', revision_label:'Rev.02', status:'review', compliance_score:72,
   blocker:1, major:2, minor:1, checked_at:'2026-08-18T00:00:00Z' }];
 
+const MEMBER = { user_id:'u1', full_name:'ผู้ดูแลระบบทดสอบ', department:'ISO', role:'admin',
+                 active:true, created_at:'2026-01-01T00:00:00Z', department_id:null,
+                 job_level:null, reports_to:null };
+
+// ปรับได้ระหว่างรัน เพื่อทดสอบด่านสิทธิ์ในเฟสที่สอง
+let memberRows = [MEMBER];
+
 const FIXTURES = {
   ems_andon: ANDON, ems_dashboard: DASHBOARD, ems_nonconformity: NC,
   document_check_summary: SUMMARY,
@@ -51,7 +58,11 @@ await ctx.route(`**://${REF}.supabase.co/**`, route => {
     return route.fulfill({ status:200, contentType:'application/json',
       body: JSON.stringify({ id:'u1', email:'iso@fujita.example', aud:'authenticated' }) });
   }
-  const body = FIXTURES[table] ?? [];
+  let body = table === 'ems_member' ? memberRows : (FIXTURES[table] ?? []);
+  // single()/maybeSingle() ขอ header นี้ และคาดหวัง "อ็อบเจกต์" ไม่ใช่ "อาร์เรย์"
+  // ถ้าตอบเป็นอาร์เรย์ไปตรง ๆ ตัวจำลองจะไม่เหมือนของจริง แล้วเทสต์จะเชื่อถือไม่ได้
+  const wantsObject = (route.request().headers()['accept'] ?? '').includes('vnd.pgrst.object');
+  if (wantsObject && Array.isArray(body)) body = body[0] ?? null;
   return route.fulfill({ status:200, contentType:'application/json', body: JSON.stringify(body) });
 });
 
@@ -86,13 +97,39 @@ for (const p of PAGES) {
 
 console.table(report);
 console.log('errors:', errs.length ? errs : 'none');
-await browser.close();
 
 // หน้าที่เรนเดอร์ไม่ออกจะได้ bodyChars = 0 — ต้องทำให้ CI ตกทันที
 // ไม่งั้นสคริปต์นี้จะกลายเป็น "รันแล้วเขียว" ที่ไม่ได้ตรวจอะไรเลย
 const broken = report.filter(r => r.bodyChars === 0 || r.h1 === '(no h1)' || r.newErrors > 0);
 if (broken.length) {
   console.error('หน้าที่มีปัญหา:', broken.map(b => b.page).join(', '));
+  await browser.close();
   process.exit(1);
 }
 console.log(`ผ่านครบ ${report.length} หน้า`);
+
+// ── เฟสที่สอง: ด่านสิทธิ์ ───────────────────────────────────────────
+// เข้าสู่ระบบได้แต่ยังไม่ได้เป็นสมาชิก EMS ต้องเจอจอที่อธิบายเรื่องนี้
+// ไม่ใช่จอเปล่าที่ทำให้เข้าใจผิดว่าระบบยังไม่มีข้อมูล
+memberRows = [];
+await page.goto(`${BASE}#/dash`);
+await page.reload();
+await page.waitForTimeout(600);
+await page.screenshot({ path: '/tmp/pg-gate.png', fullPage: true });
+const gateText  = await page.evaluate(() => document.body.innerText);
+const railShown = await page.evaluate(() => document.querySelectorAll('.rail-a').length);
+
+if (!gateText.includes('ยังไม่ได้เป็นสมาชิกระบบ')) {
+  console.error('ด่านสิทธิ์ไม่ทำงาน — ผู้ที่ไม่ใช่สมาชิกไม่เจอจอแจ้งเตือน');
+  console.error('สิ่งที่เห็นแทน:', gateText.slice(0, 200));
+  await browser.close();
+  process.exit(1);
+}
+if (railShown > 0) {
+  console.error(`ด่านสิทธิ์รั่ว — ผู้ที่ไม่ใช่สมาชิกยังเห็นเมนู ${railShown} รายการ`);
+  await browser.close();
+  process.exit(1);
+}
+console.log('ด่านสิทธิ์: ผู้ที่ไม่ใช่สมาชิกถูกกั้นถูกต้อง');
+
+await browser.close();
