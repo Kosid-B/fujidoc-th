@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: ตรวจชนิดข้อมูล
+        run: npm run typecheck
+      - name: สร้างไฟล์ production
+        run: npm run build
+
+  ui-smoke:
+    # พิสูจน์ว่าแอป "ขึ้นจริง" ไม่ใช่แค่คอมไพล์ผ่าน — เดินให้ครบทุกหน้าและนับ error บนเบราว์เซอร์
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: สร้างและเปิดเซิร์ฟเวอร์
+        env:
+          VITE_SUPABASE_URL: https://omlpdijziztrtwznrodw.supabase.co
+          VITE_SUPABASE_ANON_KEY: ci-placeholder-key
+        run: |
+          npm run build
+          npx vite preview --port 4174 --strictPort &
+          npx wait-on http://localhost:4174 -t 30000
+      - name: เดินให้ครบทุกหน้า
+        run: node scripts/ui-walk.mjs
+
+  db-guards:
+    # ต้องได้ 0 ทั้งสองตัว — ถ้าไม่มี secret จะข้าม (และบอกว่าข้าม ไม่ใช่ผ่าน)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: ตรวจกลไกกันพลาดในฐานข้อมูล
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: node scripts/check-guards.mjs

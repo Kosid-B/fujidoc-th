@@ -1,0 +1,30 @@
+{
+  "name": "fujidoc-th",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "npm run typecheck && vite build",
+    "typecheck": "tsc -b --noEmit",
+    "preview": "vite preview",
+    "guards": "node scripts/check-guards.mjs",
+    "ui:walk": "node scripts/ui-walk.mjs",
+    "ui:smoke": "node scripts/ui-smoke.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.2.0",
+    "@types/react": "^18.3.11",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.2",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.9",
+    "playwright": "1.56.1",
+    "wait-on": "^8.0.1"
+  }
+}
