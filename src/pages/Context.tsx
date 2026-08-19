@@ -2,6 +2,7 @@ import { listContextIssues, listParties, listPartyNeeds } from '../lib/registers
 import { Register } from '../components/Register';
 import { Pill, thDate } from '../components/Pill';
 import { Data, Section, Why } from './_shared';
+import { ENV_CONDITION, ISSUE_DIRECTION } from '../lib/labels';
 import type { PageProps } from './_shared';
 
 export function ContextIssues(_p: PageProps) {
@@ -22,15 +23,17 @@ export function ContextIssues(_p: PageProps) {
             cols={[
               { head: 'ทิศทาง', width: 90, cell: r => (
                 <Pill tone={r.direction === 'external' ? 'info' : 'mute'}>
-                  {r.direction === 'external' ? 'ภายนอก' : 'ภายใน'}
+                  {ISSUE_DIRECTION[r.direction]}
                 </Pill>
               ) },
               { head: 'ประเด็น', width: 220, cell: r => r.topic },
               { head: 'รายละเอียด', cell: r => r.description ?? '—' },
-              { head: 'สภาพแวดล้อม', width: 150, cell: r =>
-                r.is_env_condition ? <Pill tone="ok">{r.env_condition ?? 'ใช่'}</Pill> : '—' },
-              { head: 'กระทบผลลัพธ์', width: 110, cell: r =>
-                r.affects_outcome ? <Pill tone="warn">ใช่</Pill> : <Pill tone="mute">ไม่</Pill> },
+              { head: 'สภาพแวดล้อม', width: 175, cell: r =>
+                r.is_env_condition && r.env_condition
+                  ? <Pill tone="ok">{ENV_CONDITION[r.env_condition]}</Pill>
+                  : '—' },
+              { head: 'กระทบผลลัพธ์อย่างไร', cell: r =>
+                r.affects_outcome ?? <Pill tone="mute">ไม่ได้ระบุว่ากระทบ</Pill> },
               { head: 'ทบทวนล่าสุด', width: 115, mono: true, cell: r => thDate(r.reviewed_at) },
             ]}
           />

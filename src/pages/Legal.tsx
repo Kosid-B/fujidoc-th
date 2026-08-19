@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { listLegalCategories, listObligations } from '../lib/emsApi';
-import { listComplianceEvaluations } from '../lib/registers';
+import { getPeopleMap, listComplianceEvaluations, personName } from '../lib/registers';
 import { Register, FilterBar } from '../components/Register';
 import { Pill, thDate, daysTone } from '../components/Pill';
 import { Data, Section, Why } from './_shared';
+import { OBLIGATION_TYPE } from '../lib/labels';
 import type { PageProps } from './_shared';
 
 const daysUntil = (d: string | null) =>
@@ -24,9 +25,10 @@ export default function Legal(_p: PageProps) {
           cats: await listLegalCategories(),
           obs: await listObligations(),
           evals: await listComplianceEvaluations(),
+          people: await getPeopleMap(),
         })}
       >
-        {({ cats, obs, evals }) => {
+        {({ cats, obs, evals, people }) => {
           const rows = cat ? obs.filter(o => o.category_code === cat) : obs;
           const lastEval = (id: string) => evals.find(e => e.obligation_id === id) ?? null;
           return (
@@ -57,11 +59,12 @@ export default function Legal(_p: PageProps) {
                   { head: 'หมวด', width: 90, cell: r =>
                     cats.find(c => c.code === r.category_code)?.name_th ?? r.category_code ?? '—' },
                   { head: 'เรื่อง', cell: r => r.title },
+                  { head: 'ชนิด', width: 110, cell: r => OBLIGATION_TYPE[r.type] },
                   { head: 'แหล่งที่มา', width: 190, cell: r => r.source ?? '—' },
                   { head: 'ใช้กับเราอย่างไร', width: 240, cell: r => r.how_it_applies ?? (
                     <Pill tone="warn">ยังไม่ระบุ</Pill>
                   ) },
-                  { head: 'ผู้รับผิดชอบ', width: 140, cell: r => r.responsible ?? '—' },
+                  { head: 'ผู้รับผิดชอบ', width: 150, cell: r => personName(people, r.responsible) },
                   { head: 'ประเมินล่าสุด', width: 140, cell: r => {
                     const e = lastEval(r.id);
                     if (!e) return <Pill tone="stop">ยังไม่เคยประเมิน</Pill>;
@@ -91,7 +94,7 @@ export default function Legal(_p: PageProps) {
                       r.is_compliant ? <Pill tone="ok">เป็นไปตาม</Pill> : <Pill tone="stop">ไม่เป็นไปตาม</Pill> },
                     { head: 'หลักฐาน', cell: r => r.evidence ?? '—' },
                     { head: 'ช่องว่าง', cell: r => r.gap ?? '—' },
-                    { head: 'ผู้ประเมิน', width: 130, cell: r => r.evaluated_by ?? '—' },
+                    { head: 'ผู้ประเมิน', width: 150, cell: r => personName(people, r.evaluated_by) },
                   ]}
                 />
               </Section>

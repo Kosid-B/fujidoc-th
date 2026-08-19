@@ -1,21 +1,11 @@
-import { listAuditFindings, listAuditProgrammes, listAudits, listManagementReviews } from '../lib/registers';
+import {
+  getPeopleMap, listAuditFindings, listAuditProgrammes, listAudits, listManagementReviews, personName,
+} from '../lib/registers';
 import { Register } from '../components/Register';
 import { Pill, thDate } from '../components/Pill';
 import { Data, Section, Why } from './_shared';
+import { AUDIT_STATUS, FINDING_KIND } from '../lib/labels';
 import type { PageProps } from './_shared';
-import type { Database } from '../lib/database.types';
-
-/** ค่าจริงของ enum ในฐาน — ถ้ามาตรฐานเพิ่มชนิดใหม่ ตัวตรวจชนิดข้อมูลจะฟ้องที่นี่ก่อน */
-const FINDING_KIND: Record<
-  Database['public']['Enums']['ems_finding_kind'],
-  { label: string; tone: 'stop' | 'warn' | 'info' | 'ok' }
-> = {
-  major_nc:    { label: 'ข้อบกพร่องหลัก', tone: 'stop' },
-  minor_nc:    { label: 'ข้อบกพร่องรอง', tone: 'warn' },
-  observation: { label: 'ข้อสังเกต',      tone: 'warn' },
-  ofi:         { label: 'โอกาสปรับปรุง',  tone: 'info' },
-  conformity:  { label: 'เป็นไปตาม',      tone: 'ok' },
-};
 
 export function InternalAudit(_p: PageProps) {
   return (
@@ -30,9 +20,10 @@ export function InternalAudit(_p: PageProps) {
           progs: await listAuditProgrammes(),
           audits: await listAudits(),
           findings: await listAuditFindings(),
+          people: await getPeopleMap(),
         })}
       >
-        {({ progs, audits, findings }) => (
+        {({ progs, audits, findings, people }) => (
           <>
             <Section title="แผนการตรวจประจำปี" clause="9.2.2">
               <Register
@@ -63,10 +54,11 @@ export function InternalAudit(_p: PageProps) {
                   { head: 'รหัส', width: 110, mono: true, cell: r => r.code },
                   { head: 'วัตถุประสงค์', width: 200, cell: r => r.objective ?? '—' },
                   { head: 'ขอบเขต', cell: r => r.scope ?? '—' },
-                  { head: 'ผู้ตรวจนำ', width: 140, cell: r => r.lead_auditor ?? '—' },
+                  { head: 'ผู้ตรวจนำ', width: 150, cell: r => personName(people, r.lead_auditor) },
                   { head: 'กำหนด', width: 115, mono: true, cell: r => thDate(r.planned_date) },
                   { head: 'ตรวจจริง', width: 115, mono: true, cell: r => thDate(r.actual_date) },
-                  { head: 'สถานะ', width: 110, cell: r => r.status },
+                  { head: 'สถานะ', width: 120, cell: r =>
+                    <Pill tone={AUDIT_STATUS[r.status].tone}>{AUDIT_STATUS[r.status].label}</Pill> },
                   { head: 'สิ่งที่พบ', width: 90, mono: true, cell: r =>
                     findings.filter(f => f.audit_id === r.id).length },
                 ]}
@@ -123,8 +115,11 @@ export function ManagementReview(_p: PageProps) {
         ข้อมูลนำเข้ามี 7 หัวข้อและผลลัพธ์มี 6 หัวข้อ ระบบตรวจให้ทีละหัวข้อว่ามีบันทึกจริงไหม
         เพราะรายงานการประชุมที่ครอบคลุมไม่ครบคือข้อบกพร่องที่พบบ่อยที่สุดในหมวดนี้
       </Why>
-      <Data what="การทบทวนของฝ่ายบริหาร" load={() => listManagementReviews()}>
-        {rows =>
+      <Data
+        what="การทบทวนของฝ่ายบริหาร"
+        load={async () => ({ rows: await listManagementReviews(), people: await getPeopleMap() })}
+      >
+        {({ rows, people }) =>
           rows.length === 0 ? (
             <div className="empty">
               <h3>ยังไม่มีการทบทวนของฝ่ายบริหาร</h3>
@@ -139,7 +134,7 @@ export function ManagementReview(_p: PageProps) {
                   <div className="card" key={r.id} style={{ marginBottom: 14 }}>
                     <div className="card-h">
                       <span className="card-t">{r.code} · {thDate(r.held_at)}</span>
-                      <span className="card-c">ประธาน {r.chaired_by ?? '—'}</span>
+                      <span className="card-c">ประธาน {personName(people, r.chaired_by)}</span>
                     </div>
                     <div className="grid" style={{ gridTemplateColumns: '1fr 1fr', gap: 14 }}>
                       <div>

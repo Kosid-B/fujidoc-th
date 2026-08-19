@@ -2004,6 +2004,24 @@ export type Database = {
           },
         ]
       }
+      ems_demo_row: {
+        Row: {
+          row_id: string
+          seeded_at: string
+          table_name: string
+        }
+        Insert: {
+          row_id: string
+          seeded_at?: string
+          table_name: string
+        }
+        Update: {
+          row_id?: string
+          seeded_at?: string
+          table_name?: string
+        }
+        Relationships: []
+      }
       ems_department: {
         Row: {
           active: boolean
@@ -4106,6 +4124,14 @@ export type Database = {
         }
         Relationships: []
       }
+      ems_demo_status: {
+        Row: {
+          is_active: boolean | null
+          rows_seeded: number | null
+          seeded_at: string | null
+        }
+        Relationships: []
+      }
       ems_department_tree: {
         Row: {
           code: string | null
@@ -4429,6 +4455,8 @@ export type Database = {
         }[]
       }
       ems_bootstrap_admin: { Args: never; Returns: string }
+      ems_demo_purge: { Args: never; Returns: number }
+      ems_demo_seed: { Args: never; Returns: number }
       ems_grant_membership: {
         Args: {
           p_department?: string

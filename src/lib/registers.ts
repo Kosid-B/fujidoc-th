@@ -84,3 +84,42 @@ export const listManagementReviews = async () =>
 
 export const listDiCoverage = async () =>
   unwrap(await supabase.from('ems_di_coverage').select('*').order('clause_no')) as Views['ems_di_coverage']['Row'][];
+
+// ── ชื่อคนจาก uuid ───────────────────────────────────────────────────
+// ตารางส่วนใหญ่เก็บผู้รับผิดชอบเป็น uuid ที่ชี้ไป users ไม่ใช่ข้อความ
+// ถ้าหน้าจอพิมพ์ค่าดิบออกมา ผู้ใช้จะเห็น uuid ยาว ๆ แทนชื่อคน
+let peopleCache: Promise<Map<string, string>> | null = null;
+
+export const getPeopleMap = (): Promise<Map<string, string>> => {
+  if (!peopleCache) {
+    peopleCache = (async () => {
+      const r = await supabase.from('users').select('id, full_name_th');
+      if (r.error) throw new Error(r.error.message);
+      return new Map<string, string>((r.data ?? []).map(u => [u.id, u.full_name_th]));
+    })();
+  }
+  return peopleCache;
+};
+
+/** แยก "ยังไม่ได้มอบหมาย" ออกจาก "มอบหมายแล้วแต่หาชื่อไม่เจอ" — คนละปัญหากัน */
+export const personName = (people: Map<string, string>, id: string | null): string =>
+  id === null ? 'ยังไม่ได้มอบหมาย' : (people.get(id) ?? 'ผู้ใช้ที่ถูกลบไปแล้ว');
+
+// ── สถานะข้อมูลสาธิต ─────────────────────────────────────────────────
+export const getDemoStatus = async () => {
+  const r = await supabase.from('ems_demo_status').select('*').maybeSingle();
+  if (r.error) throw new Error(r.error.message);
+  return r.data;
+};
+
+export const purgeDemoData = async () => {
+  const { data, error } = await supabase.rpc('ems_demo_purge');
+  if (error) throw new Error(error.message);
+  return data as number;
+};
+
+export const seedDemoData = async () => {
+  const { data, error } = await supabase.rpc('ems_demo_seed');
+  if (error) throw new Error(error.message);
+  return data as number;
+};

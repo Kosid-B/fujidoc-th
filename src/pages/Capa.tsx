@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import {
   NC_FLOW, advanceNc, listNonconformities, nextNcStatus, supabase, wipCount,
 } from '../lib/emsApi';
+import { getPeopleMap, personName } from '../lib/registers';
 import type { Database } from '../lib/database.types';
 import { useQuery } from '../lib/useQuery';
 import { Failed, Loading } from '../components/State';
@@ -48,14 +49,15 @@ function blockers(nc: Nc, cas: Ca[]): string[] {
 
 export default function Capa({ reloadAndon }: PageProps) {
   const q = useQuery(async () => {
-    const [ncs, cas] = await Promise.all([
+    const [ncs, cas, people] = await Promise.all([
       listNonconformities(),
       supabase.from('ems_corrective_action').select('*').then(r => {
         if (r.error) throw new Error(r.error.message);
         return (r.data ?? []) as Ca[];
       }),
+      getPeopleMap(),
     ]);
-    return { ncs, cas };
+    return { ncs, cas, people };
   }, []);
 
   const [openId, setOpenId] = useState<string | null>(null);
@@ -64,6 +66,7 @@ export default function Capa({ reloadAndon }: PageProps) {
 
   const ncs = q.data?.ncs ?? [];
   const cas = q.data?.cas ?? [];
+  const people = q.data?.people ?? new Map<string, string>();
   const current = useMemo(() => ncs.find(n => n.id === openId) ?? null, [ncs, openId]);
 
   if (q.loading) return <Loading what="ทะเบียนความไม่สอดคล้อง" />;
@@ -161,7 +164,7 @@ export default function Capa({ reloadAndon }: PageProps) {
               </div>
               <div>
                 <div className="fld">ผู้รับผิดชอบ</div>
-                <div className="val">{current.responsible ?? 'ยังไม่ได้มอบหมาย'}</div>
+                <div className="val">{personName(people, current.responsible)}</div>
               </div>
               <div>
                 <div className="fld">วันที่ตรวจพบ</div>

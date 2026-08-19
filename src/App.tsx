@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Session } from '@supabase/supabase-js';
-import type { Database } from './lib/database.types';
+import { MEMBER_ROLE } from './lib/labels';
 import { supabase, isConfigured, getAndon, getMyMembership } from './lib/emsApi';
 import { useQuery } from './lib/useQuery';
 import { PAGE_TITLE, isPageKey, type PageKey } from './nav';
@@ -8,6 +8,7 @@ import { Rail } from './components/Rail';
 import { Andon } from './components/Andon';
 import { SignIn } from './components/SignIn';
 import { NotMember } from './components/NotMember';
+import { DemoBanner } from './components/DemoBanner';
 import { Failed } from './components/State';
 import { PAGES } from './pages';
 
@@ -90,7 +91,7 @@ function Shell({ page, onGo, session }: { page: PageKey; onGo: (p: PageKey) => v
             <div>
               <div className="who-n">{member.data.full_name || email}</div>
               <div className="who-r">
-                {ROLE_TH[member.data.role] ?? member.data.role}
+                {MEMBER_ROLE[member.data.role]}
                 {member.data.department ? ` · ${member.data.department}` : ''}
                 {' · '}
                 <button
@@ -106,6 +107,10 @@ function Shell({ page, onGo, session }: { page: PageKey; onGo: (p: PageKey) => v
         </header>
 
         {andon.data && <Andon row={andon.data} />}
+        <DemoBanner
+          isAdmin={member.data.role === 'admin' || member.data.role === 'emr'}
+          onPurged={() => { andon.reload(); window.location.reload(); }}
+        />
         {andon.error && !andon.data && (
           <Failed error={andon.error} onRetry={andon.reload} />
         )}
@@ -136,11 +141,3 @@ function NotConfigured() {
 }
 
 
-/** ชื่อบทบาทภาษาไทย · ถ้าฐานเพิ่มบทบาทใหม่ ตัวตรวจชนิดข้อมูลจะฟ้องที่นี่ก่อน */
-const ROLE_TH: Record<Database['public']['Enums']['ems_member_role'], string> = {
-  admin: 'ผู้ดูแลระบบ',
-  emr: 'ตัวแทนฝ่ายบริหาร',
-  auditor: 'ผู้ตรวจติดตาม',
-  manager: 'ผู้จัดการ',
-  staff: 'พนักงาน',
-};

@@ -1,5 +1,5 @@
 import {
-  listEquipment, listIndicators, listMonitoringPlans, listMonitoringResults,
+  getPeopleMap, listEquipment, listIndicators, listMonitoringPlans, listMonitoringResults, personName,
 } from '../lib/registers';
 import { Register } from '../components/Register';
 import { Pill, thDate, daysTone } from '../components/Pill';
@@ -22,9 +22,10 @@ export function Monitoring(_p: PageProps) {
           plans: await listMonitoringPlans(),
           results: await listMonitoringResults(),
           inds: await listIndicators(),
+          people: await getPeopleMap(),
         })}
       >
-        {({ plans, results, inds }) => (
+        {({ plans, results, inds, people }) => (
           <>
             <Section title="แผนการเฝ้าติดตาม" clause="9.1.1">
               <Register
@@ -39,7 +40,7 @@ export function Monitoring(_p: PageProps) {
                     inds.find(i => i.id === r.indicator_id)?.name_th ?? '—' },
                   { head: 'ความถี่', width: 110, cell: r => r.frequency ?? '—' },
                   { head: 'วิเคราะห์เมื่อ', width: 130, cell: r => r.analysis_when ?? '—' },
-                  { head: 'ผู้รับผิดชอบ', width: 130, cell: r => r.responsible ?? '—' },
+                  { head: 'ผู้รับผิดชอบ', width: 150, cell: r => personName(people, r.responsible) },
                 ]}
               />
             </Section>

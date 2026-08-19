@@ -39,7 +39,8 @@ export function NotMember({ email }: { email: string }) {
         <div className="fx" style={{ marginTop: 16, borderLeftColor: 'var(--steel)' }}>
           <div className="fx-p">ถ้านี่คือการติดตั้งระบบครั้งแรก</div>
           <div className="fx-f">
-            ผู้ใช้คนแรกของระบบตั้งตัวเองเป็นผู้ดูแลได้หนึ่งครั้ง หลังจากนั้นปุ่มนี้จะใช้ไม่ได้อีก
+            ตั้งตัวเองเป็นผู้ดูแลได้เมื่อระบบยังไม่มีสมาชิกเลย และอีเมลต้องอยู่ในโดเมนของบริษัท
+            หลังจากมีผู้ดูแลคนแรกแล้ว การเพิ่มสมาชิกต้องผ่านผู้ดูแลเท่านั้น
           </div>
           <button className="go" style={{ marginTop: 12 }} disabled={busy} onClick={() => void claim()}>
             {busy ? 'กำลังตั้งค่า…' : 'ตั้งบัญชีนี้เป็นผู้ดูแลคนแรก'}

@@ -6,6 +6,7 @@ import {
 import { Register, FilterBar } from '../components/Register';
 import { Pill, thDate } from '../components/Pill';
 import { Data, Section, Why } from './_shared';
+import { CONDITION, CONTROL_MODE, LIFECYCLE, RISK_KIND, SIGNIFICANCE } from '../lib/labels';
 import type { PageProps } from './_shared';
 
 export function Aspects(_p: PageProps) {
@@ -53,12 +54,16 @@ export function Aspects(_p: PageProps) {
                   { head: 'กิจกรรม', width: 180, cell: r => r.activity },
                   { head: 'ลักษณะปัญหา', cell: r => r.aspect },
                   { head: 'ผลกระทบ', cell: r => r.impact },
-                  { head: 'ช่วงวัฏจักร', width: 120, cell: r => r.lifecycle_stage ?? '—' },
-                  { head: 'สภาวะ', width: 100, cell: r => r.condition ?? '—' },
-                  { head: 'นัยสำคัญ', width: 105, cell: r =>
-                    r.significance ? <Pill tone="stop">มีนัยสำคัญ</Pill> : <Pill tone="mute">ไม่มี</Pill> },
-                  { head: 'สื่อสารแล้ว', width: 115, mono: true, cell: r =>
-                    r.significance && !r.communicated_at
+                  { head: 'ช่วงวัฏจักร', width: 130, cell: r => LIFECYCLE[r.lifecycle_stage] },
+                  { head: 'สภาวะ', width: 100, cell: r => (
+                    <Pill tone={CONDITION[r.condition].tone}>{CONDITION[r.condition].label}</Pill>
+                  ) },
+                  { head: 'การควบคุม', width: 120, cell: r => CONTROL_MODE[r.control_mode] },
+                  { head: 'นัยสำคัญ', width: 120, cell: r => (
+                    <Pill tone={SIGNIFICANCE[r.significance].tone}>{SIGNIFICANCE[r.significance].label}</Pill>
+                  ) },
+                  { head: 'สื่อสารแล้ว', width: 125, mono: true, cell: r =>
+                    r.significance === 'significant' && !r.communicated_at
                       ? <Pill tone="warn">ยังไม่สื่อสาร</Pill>
                       : thDate(r.communicated_at) },
                 ]}
@@ -86,8 +91,8 @@ export function Risks(_p: PageProps) {
             rowKey={r => r.id}
             empty="ยังไม่มีความเสี่ยงหรือโอกาสในทะเบียน"
             cols={[
-              { head: 'ประเภท', width: 100, cell: r =>
-                <Pill tone={r.kind === 'risk' ? 'warn' : 'ok'}>{r.kind === 'risk' ? 'ความเสี่ยง' : 'โอกาส'}</Pill> },
+              { head: 'ประเภท', width: 110, cell: r =>
+                <Pill tone={RISK_KIND[r.kind].tone}>{RISK_KIND[r.kind].label}</Pill> },
               { head: 'เรื่อง', width: 260, cell: r => r.title },
               { head: 'รายละเอียด', cell: r => r.description ?? '—' },
               { head: 'โอกาสเกิด', width: 90, mono: true, cell: r => r.likelihood ?? '—' },
@@ -183,7 +188,6 @@ export function Lca(_p: PageProps) {
                   { head: 'ผลิตภัณฑ์', width: 200, cell: r => r.product },
                   { head: 'หน่วยหน้าที่', width: 170, cell: r => r.functional_unit },
                   { head: 'ขอบเขต', cell: r => r.scope_note ?? '—' },
-                  { head: 'ผู้รับผิดชอบ', width: 140, cell: r => r.responsible ?? '—' },
                 ]}
               />
             </Section>
@@ -194,7 +198,7 @@ export function Lca(_p: PageProps) {
                 rowKey={r => r.id}
                 empty="ยังไม่มีข้อมูลผลกระทบ"
                 cols={[
-                  { head: 'ช่วง', width: 140, cell: r => r.stage },
+                  { head: 'ช่วง', width: 150, cell: r => LIFECYCLE[r.stage] },
                   { head: 'ตัวชี้วัด', width: 180, cell: r => r.indicator },
                   { head: 'ค่า', width: 110, mono: true, cell: r => r.value ?? '—' },
                   { head: 'หน่วย', width: 90, cell: r => r.unit ?? '—' },

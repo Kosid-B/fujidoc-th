@@ -1,11 +1,12 @@
 import { getCheckSummary } from '../lib/emsApi';
 import {
-  listDiCoverage, listEmergencyEvents, listEmergencyScenarios,
-  listExternalProviders, listOperationalControls,
+  getPeopleMap, listDiCoverage, listEmergencyEvents, listEmergencyScenarios,
+  listExternalProviders, listOperationalControls, personName,
 } from '../lib/registers';
 import { Register } from '../components/Register';
 import { Pill, thDate } from '../components/Pill';
 import { Data, Section, Why } from './_shared';
+import { CONTROL_MODE, DOC_STATUS, HIERARCHY, LIFECYCLE } from '../lib/labels';
 import type { PageProps } from './_shared';
 
 export function Controls(_p: PageProps) {
@@ -16,8 +17,11 @@ export function Controls(_p: PageProps) {
         การกำจัดที่ต้นเหตุมีน้ำหนักกว่าการใส่อุปกรณ์ป้องกัน และการใส่อุปกรณ์มีน้ำหนักกว่าการเขียนวิธีปฏิบัติ
         คอลัมน์ “ลำดับชั้น” จึงไม่ใช่ป้ายกำกับเฉย ๆ แต่คือคำตอบว่าเราเลือกควบคุมที่ระดับไหนและทำไม
       </Why>
-      <Data what="การควบคุมการปฏิบัติงาน" load={() => listOperationalControls()}>
-        {rows => (
+      <Data
+        what="การควบคุมการปฏิบัติงาน"
+        load={async () => ({ rows: await listOperationalControls(), people: await getPeopleMap() })}
+      >
+        {({ rows, people }) => (
           <Register
             rows={rows}
             rowKey={r => r.id}
@@ -30,9 +34,13 @@ export function Controls(_p: PageProps) {
                 <Pill tone="warn">ยังไม่กำหนดเกณฑ์</Pill>
               ) },
               { head: 'วิธีควบคุม', cell: r => r.control_method ?? '—' },
-              { head: 'ลำดับชั้น', width: 130, cell: r => r.hierarchy ?? <Pill tone="warn">ยังไม่ระบุ</Pill> },
-              { head: 'ช่วงวัฏจักร', width: 120, cell: r => r.lifecycle_stage ?? '—' },
-              { head: 'ผู้รับผิดชอบ', width: 140, cell: r => r.responsible ?? '—' },
+              { head: 'ลำดับชั้น', width: 165, cell: r => r.hierarchy
+                  ? <Pill tone={HIERARCHY[r.hierarchy].rank <= 2 ? 'ok' : 'info'}>
+                      {HIERARCHY[r.hierarchy].rank}. {HIERARCHY[r.hierarchy].label}
+                    </Pill>
+                  : <Pill tone="warn">ยังไม่ระบุ</Pill> },
+              { head: 'ช่วงวัฏจักร', width: 130, cell: r => r.lifecycle_stage ? LIFECYCLE[r.lifecycle_stage] : '—' },
+              { head: 'ผู้รับผิดชอบ', width: 150, cell: r => personName(people, r.responsible) },
             ]}
           />
         )}
@@ -80,7 +88,7 @@ export function Documents(_p: PageProps) {
                   { head: 'เลขที่', width: 130, mono: true, cell: r => r.document_no },
                   { head: 'ชื่อเอกสาร', cell: r => r.title_th },
                   { head: 'ฉบับ', width: 70, mono: true, cell: r => r.revision_label },
-                  { head: 'สถานะ', width: 100, cell: r => r.status },
+                  { head: 'สถานะ', width: 110, cell: r => r.status ? DOC_STATUS[r.status] : '—' },
                   { head: 'คะแนน', width: 80, mono: true, cell: r =>
                     `${Number(r.compliance_score ?? 0).toFixed(0)}%` },
                   { head: 'ต้องแก้ก่อนอนุมัติ', width: 140, mono: true, cell: r =>
@@ -104,9 +112,13 @@ export function Emergency(_p: PageProps) {
       </Why>
       <Data
         what="แผนภาวะฉุกเฉิน"
-        load={async () => ({ sc: await listEmergencyScenarios(), ev: await listEmergencyEvents() })}
+        load={async () => ({
+          sc: await listEmergencyScenarios(),
+          ev: await listEmergencyEvents(),
+          people: await getPeopleMap(),
+        })}
       >
-        {({ sc, ev }) => (
+        {({ sc, ev, people }) => (
           <>
             <Section title="สถานการณ์ที่เตรียมไว้" clause="8.2">
               <Register
@@ -124,7 +136,7 @@ export function Emergency(_p: PageProps) {
                     const last = ev.filter(e => e.scenario_id === r.id)[0];
                     return last ? thDate(last.occurred_at) : <Pill tone="stop">ยังไม่เคยซ้อม</Pill>;
                   } },
-                  { head: 'ผู้รับผิดชอบ', width: 140, cell: r => r.responsible ?? '—' },
+                  { head: 'ผู้รับผิดชอบ', width: 150, cell: r => personName(people, r.responsible) },
                 ]}
               />
             </Section>
@@ -171,7 +183,7 @@ export function Providers(_p: PageProps) {
             cols={[
               { head: 'ชื่อ', width: 220, cell: r => r.name },
               { head: 'ให้บริการอะไร', width: 200, cell: r => r.provided_what },
-              { head: 'วิธีควบคุม', width: 140, cell: r => r.control_mode ?? '—' },
+              { head: 'วิธีควบคุม', width: 140, cell: r => CONTROL_MODE[r.control_mode] },
               { head: 'ข้อกำหนดด้านสิ่งแวดล้อม', cell: r => r.env_requirements ?? (
                 <Pill tone="warn">ยังไม่กำหนด</Pill>
               ) },

@@ -3,6 +3,7 @@ import { getDeptWithoutAspect } from '../lib/emsApi';
 import { Register } from '../components/Register';
 import { Pill } from '../components/Pill';
 import { Data, Section, Why } from './_shared';
+import { ORG_LINE } from '../lib/labels';
 import type { PageProps } from './_shared';
 
 export function Departments(_p: PageProps) {
@@ -36,7 +37,7 @@ export function Departments(_p: PageProps) {
                   ) },
                   { head: 'ชื่อแผนก (ไทย)', cell: r => r.name_th },
                   { head: 'ชื่อแผนก (อังกฤษ)', cell: r => r.name_en ?? '—' },
-                  { head: 'สายงาน', width: 130, cell: r => r.org_line ?? '—' },
+                  { head: 'สายงาน', width: 140, cell: r => r.org_line ? ORG_LINE[r.org_line] : '—' },
                   { head: 'ผลิต', width: 80, cell: r => r.is_production ? <Pill tone="info">ผลิต</Pill> : '—' },
                   { head: '6.1.2', width: 130, cell: r =>
                     r.is_production
